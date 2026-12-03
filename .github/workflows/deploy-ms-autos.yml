@@ -1,0 +1,46 @@
+name: CI/CD MS_Duenos
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "ecosistemas_de_microservicio/MS_Duenos/**"
+      - ".github/workflows/deploy-ms-duenos.yml"
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Iniciar sesión en Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Compilar y subir imagen de MS_Duenos
+        uses: docker/build-push-action@v6
+        with:
+          context: ./ecosistemas_de_microservicio/MS_Duenos
+          file: ./ecosistemas_de_microservicio/MS_Duenos/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/ms-duenos:latest
+            ${{ secrets.DOCKER_USERNAME }}/ms-duenos:${{ github.sha }}
+
+      - name: Desplegar MS_Duenos en el servidor
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          script: |
+            cd /ruta/en/servidor/ecosistemas_de_microservicios/ecosistemas_de_microservicio/MS_Duenos
+            docker compose pull
+            docker compose up -d --remove-orphans
