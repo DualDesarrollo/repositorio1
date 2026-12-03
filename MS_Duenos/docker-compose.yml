@@ -1,0 +1,44 @@
+services:
+
+# ==========================================
+  # 2. MICROSERVICIO DE DUEÑOS
+  # ==========================================
+  db_duenos:
+    image: postgres:16-alpine
+    container_name: db_duenos_micro-servicio
+    restart: always
+    environment:
+      POSTGRES_USER: Karim
+      POSTGRES_PASSWORD: "1234"
+      POSTGRES_DB: db_duenos_micro-servicio
+    volumes:
+      - postgres_duenos_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U Karim -d db_duenos_micro-servicio"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - microservices_net
+
+  ms-duenos:
+    build: .
+    container_name: ms_duenos_micro-servicio
+    ports:
+      - "${SERVER_IP}:${SERVER_PORT}:8000"
+    environment:
+      - DATABASE_URL=postgresql+psycopg2://Karim:1234@db_duenos:5432/db_duenos_micro-servicio
+    depends_on:
+      db_duenos:
+        condition: service_healthy
+    networks:
+      - microservices_net
+    restart: unless-stopped
+
+volumes:
+  postgres_duenos_data:
+    driver: local
+
+networks:
+  microservices_net:
+    external: true

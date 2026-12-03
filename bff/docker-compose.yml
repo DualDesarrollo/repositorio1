@@ -1,0 +1,17 @@
+services:
+  ms_bff:
+    build: .
+    container_name: ms_bff_orquestador
+    environment:
+      - MS_AUTOS_URL=http://ms_autos_micro-servicio:8000
+      - MS_DUENOS_URL=http://ms_duenos_micro-servicio:8000
+      - MS_RELACIONES_URL=http://ms_relacion:8000
+    ports:
+      - "${SERVER_IP}:${SERVER_PORT}:8000"
+    networks:
+      - microservices_net
+    restart: unless-stopped
+
+networks:
+  microservices_net:
+    external: true

@@ -1,0 +1,43 @@
+services:
+# ==========================================
+  # 3. MICROSERVICIO ORQUESTADOR (BFF / RELACIONES)
+  # ==========================================
+  db_relacion:
+    image: postgres:16-alpine
+    container_name: db_relacion
+    restart: always
+    environment:
+      POSTGRES_USER: Karim
+      POSTGRES_PASSWORD: "1234"
+      POSTGRES_DB: db_relacion
+    volumes:
+      - postgres_bff_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U Karim -d db_relacion"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - microservices_net
+
+  ms-relacion:
+    build: .
+    container_name: ms_relacion
+    ports:
+      - "${SERVER_IP}:${SERVER_PORT}:8000"
+    environment:
+      - DATABASE_URL=postgresql+psycopg2://Karim:1234@db_relacion:5432/db_relacion
+    depends_on:
+      db_relacion:
+        condition: service_healthy
+    networks:
+      - microservices_net
+    restart: unless-stopped
+
+volumes:
+  postgres_bff_data:
+    driver: local
+
+networks:
+  microservices_net:
+    external: true

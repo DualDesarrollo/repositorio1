@@ -1,0 +1,43 @@
+services:
+  # ==========================================
+  # 1. MICROSERVICIO DE AUTOS
+  # ==========================================
+  db_autos:
+    image: postgres:16-alpine
+    container_name: db_autos_micro-servicio
+    restart: always
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: "1234"
+      POSTGRES_DB: db_autos_micro-servicio
+    volumes:
+      - postgres_autos_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d db_autos_micro-servicio"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - microservices_net
+
+  ms-autos:
+    build: .
+    container_name: ms_autos_micro-servicio
+    ports:
+      - "${SERVER_IP}:${SERVER_PORT}:8000"
+    environment:
+      - DATABASE_URL=postgresql+psycopg2://admin:1234@db_autos_micro-servicio:5432/db_autos_micro-servicio
+    depends_on:
+      db_autos:
+        condition: service_healthy
+    networks:
+      - microservices_net
+    restart: unless-stopped
+
+volumes:
+  postgres_autos_data:
+    driver: local
+
+networks:
+  microservices_net:
+    external: true
